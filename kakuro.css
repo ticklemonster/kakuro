@@ -1,106 +1,159 @@
+/* Set a colour palette */
+:root {
+    --bg-color: #f4f6f9;
+    --card-bg: #ffffff;
+    --cell-black: #2d3748;
+    --cell-white: #ffffff;
+    --text-main: #1a202c;
+    --accent-background: #3182ce;
+    --accent-text: #ffffff;
+    --border-color: #cbd5e0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    /* max-width: 1200px; */
+}
+
+header {
+    width: 100%;
+    max-width: 500px;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
 /* Layout styles */
-.fixedTable {
-    table-layout: fixed;
-    white-space: nowrap;
-    --margin: 0 auto;
+.puzzleContainer {
+    margin: 0 auto;
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+}
+.puzzleTitle {
+    font-size: 1.1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 0px;
+    margin-bottom: 1em;
+}
+.puzzleTitle .date {
+    font-weight: 400;
+    margin-left: 1em;
+}
+.puzzleTitle .difficulty {
+    font-variant: small-caps;
+    margin-left: 1em;
+}
+
+/* 
+ * puzzle grid holds the actual kakuro puzzle
+ * it depends on having data-rows and data-cols attributes set
+ * UI interactions are controlled by --pointerevents-clues
+ */
+.puzzle-grid {
+    display: grid;
+    grid-template-columns: repeat(attr(data-cols number), clamp(2em, 3em, 3em));
+    grid-template-rows: repeat(attr(data-rows number), 1fr);
+    background-color: var(--border-color);
+    border: 2px solid var(--cell-black);
+    /* width: calc(9 * 3em); */
+    max-width: calc(attr(data-cols number) * 3em);
+    aspect-ratio: 1/1;
+
+    /* Default state for the UI behaviour */
+    --pointerevents-clues: none;
+    anchor-name: --grid-anchor;
+}
+.puzzle-grid .placeholder {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 1px solid #444;
+    background-color: #ccc;
+    display: flex;           /* 1. Turn the box into a flex container */
+    justify-content: center; /* 2. Center text horizontally */
+    align-items: center;     /* 3. Center text vertically */
+}
+.puzzle-grid[data-enable-clues="true"] {
+    --pointerevents-clues: auto;
 }
 .puzzleSpace {
+    width: 3em;
+    height: 3em;
+    background-color: var(--cell-white);
     border: 1px solid #444;
-    background-color: rgba(255,255,255,0.2);
-}
-.puzzleSpace.invalid {
-    background-color: palevioletred;
-}
-.puzzleBlank {
-    padding: 0.5em;
-    background-color: #ccc;
+    box-sizing: border-box;
 }
 .puzzleClue {
     width: 3em;
     height: 3em;
     background-color: #ccc;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M0 0 L100 100' stroke='black' stroke-width='2' /></svg>");
+    border: 1px solid #444;
+    box-sizing: border-box;
     background-repeat: no-repeat;
     background-position: center center;
     background-size: 100% 100%, auto;
-    border: 1px solid #444;
 }
-.clueDown {
-    position: relative;
-    top: 0.7em;
-    height: 1.1em;
-    float: left;
-    text-align: left;
-    text-overflow: clip;
-    font-size: 1.1em;
-    font-weight: bold;
-    padding: 0 0 0.2em 0.1em;
-    margin: 0;
+.puzzleClue:has(.clue[data-cluevalue]) {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M0 0 L100 100' stroke='black' stroke-width='2' /></svg>");
 }
-.clueRight {
-    position: relative;
-    top: -0.7em;
-    height: 1.1em;
-    float: right;
-    text-align: right;
-    text-overflow: clip;
-    font-size: 1.1em;
-    font-weight: bold;
-    padding: 0.1em 0.2em 0 0;
-    margin: 0;
-}
-.unknown {
-    padding: 0.5em;
-    color: white;
-    background-color:  red;
-}
-
 .puzzleCellContainer {
     position: relative;
-}
-.puzzleInput {
-    position: absolute; 
-    top: 0; 
-    left: 0;
+    height: 100%;
     width: 100%;
-    height: 100%; 
-    color: blue;
-    border: none;
-    font-size: 1.75em;
-    font-weight: bolder;
-    text-align: center; 
-    white-space: nowrap;
-    overflow: hidden;
-    resize: none;
-    background-color: rgba(255, 255, 255, 0.5);
-    z-index: 1;
-}
-.puzzleInput:focus {
-    background-color:  rgba(255, 246, 119, 0.5);
-}
-.puzzleInput.hints {
-    font-size: 1em;
-    font-weight: normal;
-}
-.puzzleCellHintsTable {
-    width: 100%;
-    visibility: hidden;
-    z-index: -1;
-}
-td.hintDigit {
-    border: 0;
-    padding: 0;
-    margin: 0;
-    font-weight: lighter;
-    text-align: center;
-    color: darkslategray;
-}
-td.hintDigit.removed {
-    color: red;
-    font-weight: bold;
 }
 
-/* Playing styles */
+.clue {
+    position: absolute;
+    height: 1.1em;
+    text-overflow: clip;
+    font-size: 1.1em;
+    font-weight: bold;
+    margin: 0;
+    pointer-events: var(--pointerevents-clues, none);
+    background-color: transparent;
+    border: none;
+    display: none;
+}
+.clue::after {
+    content: attr(data-cluevalue);
+}
+.clue[data-cluevalue] {
+    display: block;
+}
+.clue[data-cluevalue]:hover {
+    color: var(--accent-background, #3182ce);
+}
+.clue.clue-down {
+    bottom: 0;
+    left: 0;
+    text-align: left;
+    padding: 0 0 0.2em 0.1em;
+}
+.clue.clue-right {
+    top: 0;
+    right: 0;
+    text-align: right;
+    padding: 0.1em 0.2em 0 0;
+}
+
 .puzzleSpace.solveConstraint {
     color: blue;
     background-color: lightyellow;
@@ -112,56 +165,539 @@ td.hintDigit.removed {
 .puzzleSpace:hover {
     border: 1px solid blue;
 }
-.puzzleClue:hover {
-    border: 1px solid red;
+
+
+.unknown {
+    padding: 0.5em;
+    color: white;
+    background-color:  red;
 }
+.puzzleInput {
+    position: absolute; 
+    top: 0; 
+    left: 0;
+    width: 100%;
+    height: 100%; 
+    box-sizing: border-box;
+    color: blue;
+    border: none;
+    font-size: 1.75em;
+    font-weight: bolder;
+    text-align: center; 
+    align-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    resize: none;
+    background-color: rgba(255, 255, 255, 0.5);
+    z-index: 1;
+}
+
+.puzzleCellHintsGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    z-index: -1;
+}
+.hintDigit {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font-weight: lighter;
+    text-align: center;
+    color: darkslategray;
+    font-size: small;  /* probably need some sort of limits here? clamp(0.45rem, calc(38cqw / var(--grid-columns)), 1.1rem); */
+    visibility: hidden;
+}
+.puzzleCellHintsGrid[data-pencilmarks*="1"] .hintDigit:nth-of-type(1), 
+.puzzleCellHintsGrid[data-pencilmarks*="2"] .hintDigit:nth-of-type(2), 
+.puzzleCellHintsGrid[data-pencilmarks*="3"] .hintDigit:nth-of-type(3),
+.puzzleCellHintsGrid[data-pencilmarks*="4"] .hintDigit:nth-of-type(4),
+.puzzleCellHintsGrid[data-pencilmarks*="5"] .hintDigit:nth-of-type(5),
+.puzzleCellHintsGrid[data-pencilmarks*="6"] .hintDigit:nth-of-type(6),
+.puzzleCellHintsGrid[data-pencilmarks*="7"] .hintDigit:nth-of-type(7),
+.puzzleCellHintsGrid[data-pencilmarks*="8"] .hintDigit:nth-of-type(8),
+.puzzleCellHintsGrid[data-pencilmarks*="9"] .hintDigit:nth-of-type(9)
+{
+    visibility: inherit;
+}
+.hintDigit.removed {
+    color: red;
+    font-weight: bold;
+}
+
 .explanation {
     width: 80%;
     color: darkslategrey;
     margin-top: 2em;
     margin-right: 1em;
-    padding: 0.1em;
-    border: inset;
+    padding: 1em;
+    /* border: inset; */
+    display: hidden;
 }
-.hover {
+.explanation[aria-visible=true] {
+    display: inline-flex;
+}
+
+/* Toast */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 9999;
+}
+
+/* Base Toast Styles */
+.toast {
+  min-width: 250px;
+  padding: 16px;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: slideIn 0.3s ease-out forwards;
+}
+
+/* Toast Variants */
+.toast.success {
+  background-color: #2ecc71;
+}
+
+.toast.error {
+  background-color: #e74c3c;
+}
+
+/* Animations */
+@keyframes slideIn {
+  from {
+    transform: translateY(-100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  to {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+}
+
+/* Clue tips styles */
+.clueTip {
+    background-color: var(--card-bg, #fff);
+    border: 1px solid var(--border-color, #444);
+    border-radius: 0.5em;
     color: black;
-    background-color: lightgoldenrodyellow;
-    border: 1px solid black;
-    position: absolute;
-    z-index: 2;
+    width: 100%;
+    margin: 0.5em 0;
 }
-.hover .title {
-    color: white;
-    background-color: darkslategrey;
+.clueTip .header {
+    width: 100%;
+    display: inline-flex;
+    flex-direction: row;
+    border-bottom: solid 1px var(--border-color, #444);
+}
+.clueTip .title {
     padding: 0.1em 0.25em 0 0.25em;
     margin: 0;
     font-weight: normal;
+    flex: 1;
 }
-.hover .body {
-    padding: .1em .25em;
+.clueTip .closeButton {
+    background-color: transparent;
+    border: none;
+    padding: 0.1em 0.5em
+}
+.clueTip .closeButton::after {
+    content: 'X';
+}
+.clueTip .body {
+    padding: 0.5em ;
     font-weight: lighter;
+    font-size: 0.9em;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    row-gap: 0.5em;
+    column-gap: 0.5em;
 }
-.hover .body .invalidcombo {
+.clueTip .body div {
+    border-radius: 4px;
+    border: solid 1px var(--border-color, #ccc);
+    padding: 0.25em;
+}
+.clueTip .body .invalidcombo {
     color: grey;
+}
+.clueTip[aria-hidden] {
+    display: none;
 }
 
 
 
 /* Editing styles */
-.puzzleSpace.selected, .puzzleClue.selected {
+.puzzleSpace[aria-selected=true] {
     background-color: chartreuse;
 }
-.puzzleClue.clueEntryHoriz {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M0 0 H100 V100 Z' fill='fuchsia' /></svg>");
+.puzzleSpace[aria-invalid=true] {
+    background-color: pink;;
 }
-.puzzleClue.clueEntryVert {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M0 0 V100 H100 Z' fill='fuchsia' /></svg>");
+.puzzleClue[aria-selected=true] {
+    background-color: fuchsia;
 }
-.controlsGroup {
-    border-style: groove;
-    margin-right: 20;
-    padding: 0.25em;
+.puzzleClue:has(.clue-right[aria-selected=true]) {
+    background-color: #ccc;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M0 0 L100 100' stroke='black' stroke-width='2' /><polygon points='0 0 100 0 100 100' fill='rgba(255,255,128,0.75)' /></svg>");
 }
+.puzzleClue:has(.clue-down[aria-selected=true]) {
+    background-color: #ccc;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M0 0 L100 100' stroke='black' stroke-width='2' /><polygon points='0 0 0 100 100 100' fill='rgba(255,255,128,0.75)' /></svg>");
+}
+.cell-type-toggle input[type="checkbox"] {
+    /* display: none; */
+    visibility: hidden;
+}
+.cell-type-toggle {
+    cursor: pointer;
+    display: inline-block;
+    width: 1.5em;
+    height: 1.5em;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+
+    
+}
+.cell-type-toggle:has(input:checked) {
+    background-color: var(--bg-clue);
+    background-color: #ccc;
+    border: 1px solid #444;
+}
+.validation-errors-container {
+    border: 1px solid #ccc;
+    margin: 0.25em;
+    padding: 0.5em;
+}
+.validation-errors-container .error-message {
+    color: darkred;
+}
+
+
+/* Control panel */
+.controlPanel {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+.puzzleControls {
+    width: 100%;
+    min-height: 8em;
+}
+.puzzleControls[role=tabpanel] {
+    padding: 0.5em;
+    box-shadow: 1px;
+    display: none;
+}
+.puzzleControls[role=tabpanel][aria-selected=true] {
+    display: block;
+}
+.puzzleControlsInner {
+    display: flex;
+    flex-direction: column;
+}
+.toolbar {
+    display: flex;
+    flex-direction: row;
+    gap: 0.25em;
+    padding: 0.25em 0.5em;
+    justify-content: space-around;
+}
+.toolbar.pencil button {
+    color: var(--accent-background, blue);
+}
+.toolbar-item {
+    border: none;
+    background-color: transparent;
+    font-size: 1.2rem;
+    padding: 0.25rem;
+    text-align: center;
+}
+.toolbar-item[aria-pressed=true] {
+    color: var(--accent-background);
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* general button styling */
+button {
+    margin-top: 0.5em;
+    padding: 0.5em;
+    border-radius: 0.25em;
+    border: none;
+}
+button.primary {
+    background-color: var(--accent-background);
+    color: var(--accent-text);
+}
+button.danger {
+    background-color: var(--color-danger, red);
+    color: var(--text-color-danger, white);
+}
+button.small {
+    padding: 0.25em 0.5em;
+    margin: 0;
+}
+
+/* styles for a button group */
+.button-group {
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+}
+.button-group button {
+    box-sizing: border-box;
+    margin: 0;
+}
+.button-group button:not(:last-child) {
+  border-right: 1px solid #d1d5db;
+}
+.button-group button[aria-pressed=true] {
+    border: 2px solid blue;
+}
+.button-space {
+    height: 2em;
+    aspect-ratio: 1/1;
+    background-color: var(--cell-white);
+    border: 1px solid #444;
+    
+}
+.button-clue {
+    height: 2em;
+    aspect-ratio: 1/1;
+    background-color: #ccc;
+    border: 1px solid #444;
+}
+
+
+
+/* styles for tab panel */
+.tabgroup {
+    display: flex;
+    flex-direction: row;
+    /* gap: 0.25em; */
+    width: 100%;
+    border-top: 1px solid white;
+}
+.tabgroup button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+.tabgroup button[aria-selected=true] {
+    border-top: 2px solid var(--accent-background);
+    background-color: #ffffff;
+}
+
+.grid-1-3 {
+    display: grid; 
+    grid-template-columns: 1fr 3fr;
+    gap: 0.5em;
+}
+
+/* simple accordion style */
+details {
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  max-width: 100%;
+  white-space: normal;
+}
+details:last-child {
+  border-bottom: none;
+}
+summary {
+  display: flex;
+  max-width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  color: #1a202c;
+  cursor: pointer;
+  list-style: none; /* Removes default triangle */
+  user-select: none;
+  transition: background-color 0.2s ease;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+/* Custom Icon Indicator (Plus Symbol) */
+summary::after {
+  content: "+";
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+details[open] summary {
+  background-color: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+}
+details[open] summary::after {
+  content: "−";
+  color: #3b82f6;
+}
+.accordion-content {
+  padding: 0.5rem 1.5rem 1rem 1.5rem;
+  color: #475569;
+  line-height: 1.6;
+  background-color: #fafafa;
+}
+
+
+/* Dialog styles */
+.dialog-modal {
+  width: 100%;
+  max-width: 480px;
+  padding: 1em;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  background-color: #ffffff;
+  overflow: hidden;
+  margin: auto auto;
+}
+.dialog-modal::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+.dialog-modal footer {
+  margin-top: 0.5em;
+  font-size: 1.1rem;
+  font-weight: bold;
+
+  display: flex;
+  justify-content: space-around;
+}
+
+/** Generated CSS for toggle switches **/
+/* Container styling */
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Hide default checkbox visually but keep it accessible */
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+/* Track/Background of the switch */
+.slider {
+  position: relative;
+  width: 48px;
+  height: 24px;
+  background-color: #ccc;
+  border-radius: 24px;
+  transition: background-color 0.2s ease;
+}
+
+/* Thumb/Circle inside the switch */
+.slider::before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Checked State - Change track color */
+.toggle-switch input:checked + .slider {
+  background-color: var(--accent-background); /* Primary Active Color */
+}
+
+/* Checked State - Move the thumb */
+.toggle-switch input:checked + .slider::before {
+  transform: translateX(24px);
+}
+
+/* Focus State for Keyboard Accessibility */
+.toggle-switch input:focus-visible + .slider {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+
+@media (max-width: 480px) {
+    .buttonGroup {
+        flex-direction: column;
+    }
+}
+/* 
+@media (max-width: 800px) {
+    body.playPage {
+        margin: 0;
+    }
+
+    .playPage #puzzle {
+        width: 95%;
+        margin: 0 auto;
+    }
+
+    .playPage #puzzleTable .fixedTable {
+        width: 100%;
+    }
+
+    .playPage #puzzleTable {
+        container-type: inline-size;
+    }
+
+    .playPage #puzzleTable > .fixedTable {
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(var(--grid-columns), minmax(1em, 1fr));
+        grid-auto-rows: calc(100cqw / var(--grid-columns));
+    }
+
+    .playPage #puzzleTable > .fixedTable > tbody,
+    .playPage #puzzleTable > .fixedTable > tbody > tr {
+        display: contents;
+    }
+
+    .playPage #puzzleTable > .fixedTable > tbody > tr > td {
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .playPage #puzzleTable > .fixedTable > tbody > tr > td.puzzleClue {
+        width: auto;
+        height: auto;
+    }
+
+    .playPage #puzzleTable .clueDown,
+    .playPage #puzzleTable .clueRight {
+        font-size: clamp(0.45rem, calc(38cqw / var(--grid-columns)), 1.1rem);
+    }
+} */
 
 
 

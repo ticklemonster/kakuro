@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "description": "A simple Kakuro entry and hinter page",
   "main": "kakuro.html",
-  "dependencies": {},
   "devDependencies": {
-    "eslint": "^5.5.0"
+    "eslint": "^5.5.0",
+    "live-server": "^1.2.2"
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"

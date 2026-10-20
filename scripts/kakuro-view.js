@@ -1,4 +1,4 @@
-import KakuroStore from './kakuro-store.js';
+import { serializeKakuro as KakuroStore } from './kakuro-utils.js';
 
 export default class KakuroView {
     constructor (puzzle) {
@@ -7,20 +7,19 @@ export default class KakuroView {
         }
         this.puzzle = puzzle;
         this.renderEl = null;
-        this.showClueHints = false;
-        this.showValueHints = false;
-        this.shouldWaitForUser = false;
+        // this.showClueHints = false;
+        // this.showValueHints = false;
+        // this.shouldWaitForUser = false;
        
         // subscribe to puzzle updates, if we can...
         this.puzzle.addEventListener('update', (e) => this.onStoreUpdate(e));
         this.puzzle.addEventListener('update-mask', (e) => this.onStoreUpdateMask(e));
 
         // bind the event handlers
-        this.showCombinationsHover = this.showCombinationsHover.bind(this);
-        this.hideCombinationsHover = this.hideCombinationsHover.bind(this);
+        this.toggleCombinationsHover = this.toggleCombinationsHover.bind(this);
         this.handleCellChange = this.handleCellChange.bind(this);
 
-        console.debug(`Create new KakuroView with ${puzzle.rows}x${puzzle.cols} puzzle`);
+        console.debug(`Created new KakuroView with ${puzzle.rows}x${puzzle.cols} puzzle`);
     }
 
     // 
@@ -35,20 +34,20 @@ export default class KakuroView {
         this.renderEl = htmlelement;
 
         // build the base table...
-        let puzzleTable = document.createElement('table');
-        puzzleTable.className = 'fixedTable';
-        puzzleTable.cellPadding = 0;
-        puzzleTable.cellSpacing = 0;
+        let puzzleTable = document.createElement('div');
+        puzzleTable.className = 'puzzleGrid';
+        puzzleTable.style.setProperty('--grid-rows', this.puzzle.grid.length);
+        puzzleTable.style.setProperty('--grid-columns', this.puzzle.grid[0].length);
 
         // build the tablecontent...
         let taborder = 1;
         for (const r in this.puzzle.grid) {
-            let trow = puzzleTable.insertRow();
             for (const c in this.puzzle.grid[r]) {
-                let cell = trow.insertCell();
+                let cell = document.createElement('div')
                 let data = this.puzzle.grid[r][c];
                 
                 cell.id = data.ref;
+                puzzleTable.appendChild(cell);
                 if (data.isSpace) {
                     cell.className = 'puzzleSpace';
             
@@ -57,27 +56,22 @@ export default class KakuroView {
                     cellContent.className = 'puzzleCellContainer';
                         
                     // append a hint table elements to this item...
-                    let hinttable = cellContent.appendChild( document.createElement('table') );
-                    hinttable.className = 'puzzleCellHintsTable';
-                    hinttable.cellPadding = 0; 
-                    hinttable.cellSpacing = 0;
-                    for (let hr = 0; hr < 3; hr++) {
-                        let hintrow = hinttable.insertRow();
-                        for (let hc = 1; hc <= 3; hc++) {
-                            let val = hr*3 + hc;
-                            let hint = hintrow.insertCell();
-                            hint.id = `${cell.id}--${val}`;
-                            hint.className = 'hintDigit';
-                            hint.innerText = val;
-                            hint.contentEditable = false;
-                            hint.disabled = true;
-                        }
+                    let hinttable = cellContent.appendChild( document.createElement('div') );
+                    hinttable.className = 'puzzleCellHintsGrid';
+                    for (let n = 0; n < 9; n++) {
+                        let hint = document.createElement('div');
+                        hint.id = `${cell.id}--${n+1}`;
+                        hint.className = 'hintDigit';
+                        hint.innerText = n+1;
+                        hint.contentEditable = false;
+                        hinttable.appendChild(hint);
                     }
             
                     // add a value display/edit node      
                     let inputNode = cellContent.appendChild( document.createElement('input') );
                     inputNode.className = 'puzzleInput';
                     inputNode.setAttribute('maxlength', '9');
+                    inputNode.setAttribute('inputmode', 'numeric');
                     inputNode.setAttribute ('taborder', taborder++);
                     inputNode.addEventListener('keydown', this.filterKeyPresses);
                     inputNode.addEventListener('input', this.handleInput);
@@ -85,14 +79,46 @@ export default class KakuroView {
                 } else {
                     // add the clue to the grid
                     cell.className = 'puzzleClue';
-                    
+
+                    // need a container div to position the clue text
+                    let cellContent = cell.appendChild (document.createElement('div'));
+                    cellContent.className = 'puzzleCellContainer';
+
                     for (const c in data.clues) {
-                        let clueDiv = cell.appendChild (document.createElement('div'));
+                        let clueDiv = cellContent.appendChild (document.createElement('div'));
                         clueDiv.appendChild (document.createTextNode (data.clues[c].value));
                         clueDiv.setAttribute ('data-cluename', data.clues[c].name);
-                        clueDiv.addEventListener ('mouseover', this.showCombinationsHover);
-                        clueDiv.addEventListener ('mouseout', this.hideCombinationsHover);
+                        clueDiv.addEventListener ('click', this.toggleCombinationsHover);
                         clueDiv.className = data.clues[c].isHorizontal ? 'clueRight' : 'clueDown';
+
+                        // build the popup for a clue (if the hint is selected)
+                        let hintPopup = clueDiv.appendChild (document.createElement('div'));
+                        hintPopup.className = 'clueContainer';
+
+                        const clue_title = hintPopup.appendChild(document.createElement('div'));
+                        clue_title.className = 'title';
+                        clue_title.textContent = `${data.clues[c].value} in ${data.clues[c].cells.length}`;
+
+                        const clue_body = hintPopup.appendChild(document.createElement('div'));
+                        clue_body.className = 'body';
+                        let values = data.clues[c].cells.map (cl => cl.value)
+                            .filter (cl => cl > 0);
+                        
+                        data.clues[c].combinations.forEach( combo => {
+                            const valid = values.reduce( (pr, val) => combo.indexOf(val) < 0 ? false : pr, true);
+                            let rval = clue_body.appendChild (document.createElement('span'));
+                            rval.className = valid ? 'validcombo' : 'invalidcombo';
+                            rval.textContent = ' (' + combo.split('').join(',') + ') ';
+                        });
+
+                        // clicking on the coue should NOT close the popup
+                        clueDiv.addEventListener ('click', this.toggleCombinationsHover);
+
+                        // clicking on the popup should close it
+                        hintPopup.addEventListener ('click', (event) => {
+                            event.stopPropagation();
+                            hintPopup.classList.remove('is-open');
+                        });
                     }
                 }
             }
@@ -101,49 +127,29 @@ export default class KakuroView {
         htmlelement.innerHTML = ''; // Is there a better way to do this?
         htmlelement.appendChild (puzzleTable);
     }
-    renderControls (element) {
-        let label = element.appendChild( document.createElement('b') );
-        label.textContent = 'Hints: ';
 
-        let cluespan = element.appendChild (document.createElement('span'));
-        let showCluesBtn = cluespan.appendChild (document.createElement('input'));
-        showCluesBtn.type = 'checkbox';
-        showCluesBtn.addEventListener ('click', (event) => { 
-            this.showClueHints = event.target.checked; 
-        });
-        cluespan.appendChild (document.createTextNode('Clues'));
-
-        let valuespan = element.appendChild (document.createElement('span'));
-        let showValuesBtn = valuespan.appendChild (document.createElement('input'));
-        showValuesBtn.type = 'checkbox';
-        showValuesBtn.addEventListener ('click', (event) => { 
-            this.showValueHints = event.target.checked; 
-            this.showAllHints ();
-        });
-        valuespan.appendChild (document.createTextNode('Values'));
-    }
-
-    showAllHints (show) {
+    showValueHints (show) {
         if (!this.renderEl) return;
-
-        for (const cell of this.renderEl.getElementsByClassName('puzzleSpace')) {
-            this.showHintDigits (cell, show);
-        }
+        this.renderEl.querySelectorAll('.puzzleCellHintsGrid').forEach(hints => {
+            hints.classList.toggle('showHints', show);
+        });
+        // this.renderEl.querySelectorAll('.clueRight, .clueDown').forEach(clue => 
+        //     clue.classList.toggle('showClues'));
     }
-    showHintDigits (cell, show) {
-        if (show === undefined || show === null) {
-            show = this.showValueHints;
-        }
+    // showHintDigits (cell, show) {
+    //     if (show === undefined || show === null) {
+    //         show = this.showValueHints;
+    //     }
     
-        let data = this.puzzle.getDataAtRef(cell.id);
-        for (const digit of cell.getElementsByClassName('hintDigit')) {
-            const digitval = parseInt(digit.id[digit.id.length - 1]);
-            const isValid = this.puzzle.isValidValueForRef(digitval, cell.id);
-            const isSolved = (data.value !== undefined);
-            let showdigit = show && !isSolved && isValid;
-            digit.style.visibility = showdigit ? 'visible' : 'hidden';
-        }
-    }
+    //     let data = this.puzzle.getDataAtRef(cell.id);
+    //     for (const digit of cell.getElementsByClassName('hintDigit')) {
+    //         const digitval = parseInt(digit.id[digit.id.length - 1]);
+    //         const isValid = this.puzzle.isValidValueForRef(digitval, cell.id);
+    //         const isSolved = (data.value !== undefined);
+    //         let showdigit = show && !isSolved && isValid;
+    //         digit.style.visibility = showdigit ? 'visible' : 'hidden';
+    //     }
+    // }
     highlightHintDiff (cell, oldmask, newmask) {
         // console.debug('highlightHintDiff', cell, 
         //     oldmask.toString(2).padStart(9,'0'), 
@@ -244,51 +250,18 @@ export default class KakuroView {
     }
 
     //
-    // Popup handlers for clue combinations
+    // Popup handler for clue combinations
     //
-    showCombinationsHover (event) {
-        // show the combinations for a clue (if the hint is selected)
-        if (!this.showClueHints) return;
-    
-        // find the clue
-        const clue = this.puzzle.getClue (event.target.getAttribute('data-cluename'));
-        if (clue === undefined) return;
-    
-        // build the popup content
-        const clue_title = document.createElement('div');
-        clue_title.className = 'title';
-        clue_title.textContent = `${clue.value} in ${clue.cells.length}`;
-
-        let values = clue.cells.map (cl => cl.value)
-            .filter (cl => cl > 0);
-        //console.debug('Values for clue ' + clue.name + ': ', values);
-        //console.debug('Combinations for clue ' + clue.name + ': ' + clue.combinations.join(','));
-
-        const clue_body = document.createElement('div');
-        clue_body.className = 'body';
-        clue.combinations.forEach( combo => {
-            const valid = values.reduce( (pr, val) => combo.indexOf(val) < 0 ? false : pr, true);
-            let rval = clue_body.appendChild (document.createElement('span'));
-            rval.className = valid ? 'validcombo' : 'invalidcombo';
-            rval.textContent = ' (' + combo.split('').join(',') + ') ';
-        });
-    
-        // popup the clue details
-        if (!this.hover) {
-            this.hover = document.body.appendChild ( document.createElement('div'));
-            this.hover.className = 'hover';
+    toggleCombinationsHover (event) {
+        console.debug('toggleCombinationsHover', event.target, event.target.classsList);
+        const showClues = document.querySelector('#showClues').checked;
+        const targetpopup = event.target.querySelector('.clueContainer');
+        if (!showClues || !targetpopup) return;
+        if (targetpopup.classList.contains('is-open')) {
+            targetpopup.classList.remove('is-open');
+        } else {
+            targetpopup.classList.add('is-open');
         }
-        while (this.hover.firstChild) this.hover.removeChild(this.hover.firstChild);
-        this.hover.appendChild(clue_title);
-        this.hover.appendChild(clue_body);
-
-        this.hover.style.display = 'block';
-        this.hover.style.left = event.target.offsetLeft; //event.target.offsetLeft + event.target.offsetWidth / 2;
-        this.hover.style.top = event.target.offsetTop - this.hover.clientHeight * 1.1; // event.target.clientHeight * 1.5; //event.target.offsetTop - hover.clientHeight;
-    }
-    hideCombinationsHover () {
-        if (this.hover)
-            this.hover.style.display = 'none';
     }
 
     // 

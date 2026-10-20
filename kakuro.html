@@ -1,36 +1,217 @@
+<!doctype html>
 <html>
 <head>
-    <title>Kakuro helper</title>
+    <title>@ticklemonster's Kakuro helper</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="kakuro.css" />
     <META HTTP-EQUIV="Pragma" CONTENT="no-cache">
     <META HTTP-EQUIV="CACHE-CONTROL" CONTENT="NO-CACHE">
     <META HTTP-EQUIV="Expires" CONTENT="-1">
 </head>
 <body>
-    
-    <div id='puzzle' style='width: 90%; margin: 0 auto'>
+    <header>
         <h1>Kakuro Helper</h1>
-        <div id='puzzleTable'>Loading...</div>
-        <div id='puzzleControls'></div>
-        <div>
-            <button id='nextStepButton'>Next</button>
-            <textarea id='stepDescription' class='explanation' rows=3></textarea>
+    </header>
+    
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="puzzleContainer">
+        <div class="puzzleTitle">
+            <b>Puzzle: </b><span>unnamed</span>
+            <div class="date">dd/mm/yyyy</div>
+            <div class="difficulty">Hard</div>
+        </div>
+        <div id="puzzle-grid" class="puzzle-grid">
+            <!-- this is where the puzzle grid will be rendered -->
+            <div class="placeholder">Loading...</div>
+        </div>
+
+        <!-- Hints will open here when clicking on a clue -->
+        <div id="clue-tips-container"></div>
+
+        <!-- controls for the puzzle - will change based on the selected tab -->
+        <div class="controlPanel">
+            <!-- Play controls (play-panel.js)-->
+            <div class="puzzleControls" id="panel-play" role="tabpanel" aria-labelledby="tab-play" aria-selected=true>
+                <div class="puzzleControlsInner">
+                    <div class="toolbar" aria-label="Play controls">
+                        <!--<button class="toolbar-item" id="undoBtn" title="Undo last action">↶</button>-->
+                        <button class="toolbar-item" id="clearBtn" title="Clear selected cell">&times;</button>
+                        <button class="toolbar-item" id="pencilBtn" title="Toggle pencil mode">✎</button>
+                        <button class="toolbar-item" id="hintBtn" title="Show a hint">💡</button>
+                        <button class="toolbar-item" id="settingsBtn" title="Display options">⚙</button>
+                    </div>
+                    <div class="toolbar digits" aria-label="Play value inputs">
+                        <button class="toolbar-item" id="value-1" title="Enter value 1">1</button>
+                        <button class="toolbar-item" id="value-2" title="Enter value 2">2</button>
+                        <button class="toolbar-item" id="value-3" title="Enter value 3">3</button>
+                        <button class="toolbar-item" id="value-4" title="Enter value 4">4</button>
+                        <button class="toolbar-item" id="value-5" title="Enter value 5">5</button>
+                        <button class="toolbar-item" id="value-6" title="Enter value 6">6</button>
+                        <button class="toolbar-item" id="value-7" title="Enter value 7">7</button>
+                        <button class="toolbar-item" id="value-8" title="Enter value 8">8</button>
+                        <button class="toolbar-item" id="value-9" title="Enter value 9">9</button>
+                    </div>
+                </div>
+                <div>
+                    <div id='hintDescription' class='explanation' rows=3></div>
+                </div>
+                <!-- Settings - a modal dialog from the play tab -->
+                <dialog id="settings-dialog" class="dialog-modal">
+                    <header>
+                        <h3>Display Options</h3>
+                    </header>
+                    <div class="dialog-content">
+                        <p>These options control how the puzzle is displayed. They do not affect the puzzle itself.</p>
+
+                        <label class="toggle-switch">
+                            <input type="checkbox" role="switch" aria-checked="false" id="showCluesBtn">
+                            <span class="slider"></span>
+                            <span class="label-text">Make clues clickable</span>
+                        </label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" role="switch" aria-checked="false" id="autoPencilBtn">
+                            <span class="slider"></span>
+                            <span class="label-text">Auto pencil marks</span>
+                        </label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" role="switch" aria-checked="false" id="showErrorsBtn">
+                            <span class="slider"></span>
+                            <span class="label-text">Highlight incorrect entries</span>
+                        </label>
+                    </div>
+
+                    <footer>
+                        <button id="closeBtn" class="primary">Close</button>
+                    </footer>
+
+                </dialog>
+            </div>
+
+            <!-- Edit controls (edit-panel.js)-->
+            <div class="puzzleControls" id="panel-edit" role="tabpanel" aria-labelledby="tab-edit">
+                <div class="puzzleControlsInner">
+                    <details>
+                        <summary>Set size</summary>
+                        <div class="accordion-content">
+                            <label for="edit-cols" class="">Columns</label>
+                            <input type="number" min="3" id="edit-cols" style="width: 3em">
+                            <span> x </span>
+                            <label for="edit-rows" class="">Rows</label>
+                            <input type="number" min="3" id="edit-rows" style="width: 3em">
+                            <button class="button danger small" id="set-size-btn">Apply</button>
+
+                            <div><strong>Warning:</strong> Changing size will clear the puzzle.</div>
+                        </div>
+                    </details>
+                    <details>
+                        <summary>Edit content</summary>
+                        <div class="accordion-content">
+                            <div class="toolbar" aria-label="Edit controls">
+                                <span class="label-text">Cell type:</span>
+                                <div class="button-group" role="group" aria-label="Cell type group">
+                                    <button class="button-space" aria-label="puzzle space" aria-pressed="false" id="edit-space"></button>
+                                    <button class="button-clue" aria-label="clue or block" aria-pressed="false" id="edit-clue"></button>
+                                </div>
+                            </div>
+                            <div class="toolbar digits" aria-label="Edit clue value inputs">
+                                <button class="toolbar-item" data-value="0" title="Clue digit 0">0</button>
+                                <button class="toolbar-item" data-value="1" title="Clue digit 1">1</button>
+                                <button class="toolbar-item" data-value="2" title="Clue digit 2">2</button>
+                                <button class="toolbar-item" data-value="3" title="Clue digit 3">3</button>
+                                <button class="toolbar-item" data-value="4" title="Clue digit 4">4</button>
+                                <button class="toolbar-item" data-value="5" title="Clue digit 5">5</button>
+                                <button class="toolbar-item" data-value="6" title="Clue digit 6">6</button>
+                                <button class="toolbar-item" data-value="7" title="Clue digit 7">7</button>
+                                <button class="toolbar-item" data-value="8" title="Clue digit 8">8</button>
+                                <button class="toolbar-item" data-value="9" title="Clue digit 9">9</button>
+                                <button class="toolbar-item" data-value="clear" title="Clear values">x</button>
+                            </div>
+                        </div>
+                    </details>
+                    <details>
+                        <summary>Validate results</summary>
+                        <button class="button primary" id="validate-btn">Validate</button>
+                        <div id="validation-errors-container" class="validation-errors-container"></div>
+                    </details>
+
+                </div>
+                <dialog id="edit-confirm-dialog" class="dialog-modal">
+                    <header>
+                        <h3>Clear this puzzle?</h3>
+                    </header>
+                    <div class="dialog-content">
+                        <p>This will clear all contents of the puzzle and any work in progress.
+                        Are you sure you want to clear the puzzle?
+                        </p>
+                    </div>
+                    <footer>
+                        <button id="edit-confirm-no" commandfor="edit-confirm-dialog" command="request-close" class="primary">No</button>
+                        <button id="edit-confirm-yes" commandfor="edit-confirm-dialog" command="close" class="danger">Yes</button>
+                    </footer>
+                </dialog>
+            </div> 
+
+            <!-- Load/Save controls (load-panel.js)-->
+            <div class="puzzleControls" id="panel-load" role="tabpanel" aria-labelledby="tab-load">
+                <div class="puzzleControlsInner">
+                    <h3>Load a Kakuro</h3>
+                    <div class="grid-1-3">
+                        <label for="examples">Example games:</label>
+                        <select id="examples"></select>
+                        <label for="puzzleInput">From text:</label>
+                        <textarea id='puzzleInput' rows="3" placeholder="Paste string here or select from examples" style="flex:1"></textarea>
+                        <span></span>
+                        <a href="https://pzl.org.uk/Formats.html#kakuro" target="_blank">about PZL input format</a>
+                    </div>
+
+                    <button class="primary" id="loadPuzzleBtn">Load</button>
+                </div>
+            </div>
+
+            <!-- The tab control buttons -->
+            <div class="tabgroup" role="tablist" aria-label="Mode selection">
+                <button role="tab" aria-selected="true" aria-controls="panel-play" id="tab-play">Play</button>
+                <button role="tab" aria-selected="false" aria-controls="panel-edit" id="tab-edit">Edit</button>
+                <button role="tab" aria-selected="false" aria-controls="panel-load" id="tab-load">Load/Save</button>
+            </div>
+
         </div>
     </div>
 
-
-    <div>
-        <h3>Load a Kakuro</h3>
-        <div>
-            <b>From text: </b>
-            <input type='text' id='puzzleInput' placeholder='paste saved string here'
-                value="A1:C1=19,A2:C2=6,A1:A2=7,B1:B6=34,C1:C3=7,B3:G3=30,D3:D4=8,E2:I2=16,E1:F1=9,H1:I1=9,E1:E4=30,F1:F4=10,G2:G5=11,H1:H2=6,I1:I2=8,I4:I6=20,D4:I4=28,A4:B4=7,A5:C5=21,A4:A6=22,C5:C8=24,C7:H7=35,A8:E8=15,A9:B9=14,D9:E9=16,G9:I9=8,G8:I8=9,I8:I9=4,H4:H9=28,G7:G9=7,G5:I5=6,A6:F6=39,D6:D9=28,E6:E9=14,F6:F7=14,A8:A9=11,B8:B9=7,H6:I6=13"
-                />
-            <button id='loadPuzzleBtn'>Load</button>
+    <!-- Some hidden stuff for dynamic building-->
+    <template id="cellTemplate">
+        <div class="puzzleSpace" data-value="" tabindex="0">
+            <div class="puzzleCellContainer">
+                <div class="puzzleCellHintsGrid" data-pencilmarks="">
+                    <div class="hintDigit" data-value="1" contentEditable="false">1</div>
+                    <div class="hintDigit" data-value="2" contentEditable="false">2</div>    
+                    <div class="hintDigit" data-value="3" contentEditable="false">3</div>    
+                    <div class="hintDigit" data-value="4" contentEditable="false">4</div>    
+                    <div class="hintDigit" data-value="5" contentEditable="false">5</div>    
+                    <div class="hintDigit" data-value="6" contentEditable="false">6</div>    
+                    <div class="hintDigit" data-value="7" contentEditable="false">7</div>    
+                    <div class="hintDigit" data-value="8" contentEditable="false">8</div>    
+                    <div class="hintDigit" data-value="9" contentEditable="false">9</div>    
+                </div>
+                <div class="puzzleInput"></div>
+            </div>
         </div>
-    </div>
-
-    <!-- Some hidden stuff -->
+    </template>
+    <template id="clueTemplate">
+        <div class="puzzleClue">
+            <div class="puzzleCellContainer">
+                <div class="clue clue-right" tabindex="-1"></div> 
+                <div class="clue clue-down" tabindex="-1"></div>
+            </div>
+        </div>
+    </template>
+    <template id="clueTipTemplate">
+        <div class="clueTip">
+            <div class="header"><div class="title"></div><button class="closeButton"></button></div>
+            <div class="body"><span class="validcombo"></span></div>
+        </div>
+    </template>
 
     <!-- Load the script components -->
     <script src="./scripts/main.js" type="module"></script>
