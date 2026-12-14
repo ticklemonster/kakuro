@@ -7,16 +7,19 @@
 
 'use strict';
 
+import { validateEntry } from './kakuro-solve.js';
 import { resetHints } from './kakuro-utils.js';
+import PlayPanel from './play-panel.js';
 
-const ENABLE_CLUES = 'enableClues';
-const AUTO_PENCIL = 'autoPencil';
-const HIGHLIGHT_ERRORS = 'highlightErrors';
+export default { init, getAutoPencil, getHighlightErrors, getShowInvalidCombos };
 
-export default { init, ENABLE_CLUES, AUTO_PENCIL, HIGHLIGHT_ERRORS };
+const DIALOG_ID = 'settings-dialog';
+const AUTO_PENCIL_ID = 'autoPencilBtn';
+const SHOW_ERRORS_ID = 'showErrorsBtn';
+const SHOW_INVALIDCOMBO_ID = 'showInvalidCombosBtn';
 
 function init() {
-    const settingsDialog = document.getElementById('settings-dialog');
+    const settingsDialog = document.getElementById(DIALOG_ID);
     if (!settingsDialog) {
         console.warn('Settings Dialog panel: could not find dialog.');
         return;
@@ -33,22 +36,7 @@ function init() {
 function switchEventHandler(event) {
     console.debug('Switch changed: ', event.target.id, event.target.checked);
 
-    if (event.target.id === 'showCluesBtn') {
-        // save the setting
-        document.querySelector('.puzzle-grid').dataset[ENABLE_CLUES] = event.target.checked;
-
-        // need to put the clues into the tab flow manually?
-        document.querySelectorAll('.puzzle-grid .clue').forEach(clue => {
-            clue.setAttribute('tabindex', (event.target.checked) ? '0' : '-1');
-        });
-
-        // hide any open clue tip when closing
-        if (!event.target.checked) {
-            document.querySelectorAll('.clueTip').forEach(tip => tip.setAttribute('aria-hidden', ''));
-        }
-    }   
-    else if (event.target.id === 'autoPencilBtn') {
-        document.querySelector('.puzzle-grid').dataset[AUTO_PENCIL] = event.target.checked;
+    if (event.target.id === AUTO_PENCIL_ID) {
         if (event.target.checked) {
             // reset all hints and enable auto-updates
             for (let cell of document.getElementById('puzzle-grid').getElementsByClassName('puzzleSpace')) {
@@ -57,14 +45,43 @@ function switchEventHandler(event) {
         }
         else { 
             // clear all existing hints when we turn off
-            for (let cell of document.getElementById('puzzle-grid').getElementsByClassName('puzzleCellHintsGrid')) {
+            for (let cell of document.getElementById('puzzle-grid').getElementsByClassName('puzzleSpace')) {
                 cell.dataset.pencilmarks = '';
             }
         }
-    }  else if (event.target.id === 'showErrorsBtn') {
-        document.querySelector('.puzzle-grid').dataset[HIGHLIGHT_ERRORS] = event.target.checked;
+    }  else if (event.target.id === SHOW_ERRORS_ID) {
+        if (event.target.checked) {
+            // run through all filled in cells to check their values
+            document.querySelectorAll('.puzzleSpace:not([data-value=""])').forEach(e => {
+                if (validateEntry(e) === false) {
+                    e.classList.add('incorrect');
+                } else {
+                    e.classList.remove('incorrect');
+                }
+            });
+        } else {
+            // clear all cells with an invalid marker
+            document.querySelectorAll('.puzzleSpace.incorrect').forEach(e => {
+                e.classList.remove('incorrect');
+            }
+            );
+        }
+    } else if (event.target.id === SHOW_INVALIDCOMBO_ID) {
+        if (event.target.checked) {
+            // tell each of the clue tips to check again
+            document.querySelectorAll('.clueTip').forEach(e => {
+                PlayPanel.updateClueCombinations(e);
+            });
+        } else {
+            // forcibly remove any invalid clue tips
+            document.querySelectorAll('.clueTip .body .invalidcombo').forEach(e => {
+                e.classList.remove('invalidcombo');
+            });
+        }
     }
 
 }
 
-
+function getAutoPencil() { return document.getElementById(AUTO_PENCIL_ID).checked; }
+function getHighlightErrors() { return document.getElementById(SHOW_ERRORS_ID).checked; }
+function getShowInvalidCombos() { return document.getElementById(SHOW_INVALIDCOMBO_ID).checked; }

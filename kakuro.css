@@ -91,9 +91,6 @@ header {
     justify-content: center; /* 2. Center text horizontally */
     align-items: center;     /* 3. Center text vertically */
 }
-.puzzle-grid[data-enable-clues="true"] {
-    --pointerevents-clues: auto;
-}
 .puzzleSpace {
     width: 3em;
     height: 3em;
@@ -127,7 +124,6 @@ header {
     font-size: 1.1em;
     font-weight: bold;
     margin: 0;
-    pointer-events: var(--pointerevents-clues, none);
     background-color: transparent;
     border: none;
     display: none;
@@ -152,6 +148,11 @@ header {
     right: 0;
     text-align: right;
     padding: 0.1em 0.2em 0 0;
+}
+
+.puzzleSpace.incorrect .puzzleInput{
+    color: red;
+    font-weight: 600;
 }
 
 .puzzleSpace.solveConstraint {
@@ -191,6 +192,9 @@ header {
     background-color: rgba(255, 255, 255, 0.5);
     z-index: 1;
 }
+.puzzleInput:after {
+    content: var(--show-value);
+}
 
 .puzzleCellHintsGrid {
     display: grid;
@@ -208,7 +212,7 @@ header {
     font-size: small;  /* probably need some sort of limits here? clamp(0.45rem, calc(38cqw / var(--grid-columns)), 1.1rem); */
     visibility: hidden;
 }
-.puzzleCellHintsGrid[data-pencilmarks*="1"] .hintDigit:nth-of-type(1), 
+/* .puzzleCellHintsGrid[data-pencilmarks*="1"] .hintDigit:nth-of-type(1), 
 .puzzleCellHintsGrid[data-pencilmarks*="2"] .hintDigit:nth-of-type(2), 
 .puzzleCellHintsGrid[data-pencilmarks*="3"] .hintDigit:nth-of-type(3),
 .puzzleCellHintsGrid[data-pencilmarks*="4"] .hintDigit:nth-of-type(4),
@@ -216,7 +220,16 @@ header {
 .puzzleCellHintsGrid[data-pencilmarks*="6"] .hintDigit:nth-of-type(6),
 .puzzleCellHintsGrid[data-pencilmarks*="7"] .hintDigit:nth-of-type(7),
 .puzzleCellHintsGrid[data-pencilmarks*="8"] .hintDigit:nth-of-type(8),
-.puzzleCellHintsGrid[data-pencilmarks*="9"] .hintDigit:nth-of-type(9)
+.puzzleCellHintsGrid[data-pencilmarks*="9"] .hintDigit:nth-of-type(9) */
+.puzzleSpace[data-pencilmarks*="1"] .hintDigit:nth-of-type(1), 
+.puzzleSpace[data-pencilmarks*="2"] .hintDigit:nth-of-type(2), 
+.puzzleSpace[data-pencilmarks*="3"] .hintDigit:nth-of-type(3),
+.puzzleSpace[data-pencilmarks*="4"] .hintDigit:nth-of-type(4),
+.puzzleSpace[data-pencilmarks*="5"] .hintDigit:nth-of-type(5),
+.puzzleSpace[data-pencilmarks*="6"] .hintDigit:nth-of-type(6),
+.puzzleSpace[data-pencilmarks*="7"] .hintDigit:nth-of-type(7),
+.puzzleSpace[data-pencilmarks*="8"] .hintDigit:nth-of-type(8),
+.puzzleSpace[data-pencilmarks*="9"] .hintDigit:nth-of-type(9)
 {
     visibility: inherit;
 }
@@ -225,6 +238,9 @@ header {
     font-weight: bold;
 }
 
+.puzzleSpace[data-value] {
+    --show-value: attr(data-value);
+}
 .explanation {
     width: 80%;
     color: darkslategrey;
@@ -261,12 +277,22 @@ header {
 
 /* Toast Variants */
 .toast.success {
-  background-color: #2ecc71;
+  background-color: #16a34a; /* Green */
+}
+
+.toast.information {
+  background-color: #0284c7; /* Blue */
+}
+
+.toast.warning {
+  background-color: #f59e0b; /* Amber */
+  color: #111827;            /* Dark text for WCAG contrast compliance */
 }
 
 .toast.error {
-  background-color: #e74c3c;
+  background-color: #dc2626; /* Red */
 }
+
 
 /* Animations */
 @keyframes slideIn {
@@ -288,6 +314,9 @@ header {
 }
 
 /* Clue tips styles */
+.clueTipContainer {
+    contain: inline-size;
+}
 .clueTip {
     background-color: var(--card-bg, #fff);
     border: 1px solid var(--border-color, #444);
@@ -298,7 +327,7 @@ header {
 }
 .clueTip .header {
     width: 100%;
-    display: inline-flex;
+    display: flex;
     flex-direction: row;
     border-bottom: solid 1px var(--border-color, #444);
 }
@@ -317,6 +346,8 @@ header {
     content: 'X';
 }
 .clueTip .body {
+    max-width: 100%;
+    min-width: 0;
     padding: 0.5em ;
     font-weight: lighter;
     font-size: 0.9em;
@@ -327,12 +358,20 @@ header {
     column-gap: 0.5em;
 }
 .clueTip .body div {
+    min-width: 0;
+    max-width: 100%;
     border-radius: 4px;
     border: solid 1px var(--border-color, #ccc);
     padding: 0.25em;
 }
 .clueTip .body .invalidcombo {
-    color: grey;
+    color: #ccc;
+    
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M0 0 L100 100' stroke='black' stroke-width='2' /></svg>");
+    background-position: center;
+    background-size: 70% 70%;
+    background-repeat: no-repeat;
+
 }
 .clueTip[aria-hidden] {
     display: none;
@@ -389,6 +428,7 @@ header {
 
 /* Control panel */
 .controlPanel {
+    contain: inline-size;
     display: flex;
     flex-direction: column;
     border: 1px solid #ccc;
@@ -584,6 +624,11 @@ details[open] summary::after {
   display: flex;
   justify-content: space-around;
 }
+.dialog-content {
+    margin-top: 1em;
+    margin-bottom: 0.5em;
+}
+
 
 /** Generated CSS for toggle switches **/
 /* Container styling */

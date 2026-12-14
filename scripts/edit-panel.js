@@ -9,23 +9,7 @@
 
 import { createEmptyPuzzle, cell2indexrc, validatePuzzle } from './kakuro-utils.js';
 
-export default { init, update };
-
-
-function setClueValue(cell, value) {
-    const space = cell.closest('.puzzleSpace');
-    if (!space) return;
-
-    const inp = space.querySelector('.puzzleInput');
-    if (!inp) return;
-
-    console.debug('Set Cell ', cell, ' to ', value);
-    inp.textContent = value;
-
-    // if there were any pencilmarks in this cell - clear them now
-    const hints = space.querySelector('.puzzleCellHintsGrid');
-    if (hints) hints.dataset.pencilmarks = '';
-}
+export default { init };
 
 function editDigitEvent(value) {
     const clue = document.querySelector('.puzzle-grid .clue[aria-selected=true]');
@@ -174,15 +158,73 @@ function update(cell) {
 }
 
 
-function init() {
+function init(mypanel) {
+    if (!mypanel) throw new Error('edit-panel: init without DOM element');
+
     console.debug('init [Edit Panel]');
+    // render the UI
+    mypanel.innerHTML = `
+                <div class="puzzleControlsInner">
+                    <details>
+                        <summary>Set size</summary>
+                        <div class="accordion-content">
+                            <label for="edit-cols" class="">Columns</label>
+                            <input type="number" min="3" id="edit-cols" style="width: 3em">
+                            <span> x </span>
+                            <label for="edit-rows" class="">Rows</label>
+                            <input type="number" min="3" id="edit-rows" style="width: 3em">
+                            <button class="button danger small" id="set-size-btn">Reset</button>
 
-    const mypanel = document.getElementById('panel-edit');
-    if (!mypanel) {
-        console.warn('Could not find insert location for panel-edit');
-        return;
-    }
+                            <div><strong>Warning:</strong> Changing size will clear the puzzle.</div>
+                        </div>
+                    </details>
+                    <details>
+                        <summary>Edit content</summary>
+                        <div class="accordion-content">
+                            <div class="toolbar" aria-label="Edit controls">
+                                <span class="label-text">Cell type:</span>
+                                <div class="button-group" role="group" aria-label="Cell type group">
+                                    <button class="button-space" aria-label="puzzle space" aria-pressed="false" id="edit-space"></button>
+                                    <button class="button-clue" aria-label="clue or block" aria-pressed="false" id="edit-clue"></button>
+                                </div>
+                            </div>
+                            <div class="toolbar digits" aria-label="Edit clue value inputs">
+                                <button class="toolbar-item" data-value="0" title="Clue digit 0">0</button>
+                                <button class="toolbar-item" data-value="1" title="Clue digit 1">1</button>
+                                <button class="toolbar-item" data-value="2" title="Clue digit 2">2</button>
+                                <button class="toolbar-item" data-value="3" title="Clue digit 3">3</button>
+                                <button class="toolbar-item" data-value="4" title="Clue digit 4">4</button>
+                                <button class="toolbar-item" data-value="5" title="Clue digit 5">5</button>
+                                <button class="toolbar-item" data-value="6" title="Clue digit 6">6</button>
+                                <button class="toolbar-item" data-value="7" title="Clue digit 7">7</button>
+                                <button class="toolbar-item" data-value="8" title="Clue digit 8">8</button>
+                                <button class="toolbar-item" data-value="9" title="Clue digit 9">9</button>
+                                <button class="toolbar-item" data-value="clear" title="Clear values">x</button>
+                            </div>
+                        </div>
+                    </details>
+                    <details>
+                        <summary>Validate results</summary>
+                        <button class="button primary" id="validate-btn">Validate</button>
+                        <div id="validation-errors-container" class="validation-errors-container"></div>
+                    </details>
 
+                </div>
+                <dialog id="edit-confirm-dialog" class="dialog-modal">
+                    <header>
+                        <h3>Clear this puzzle?</h3>
+                    </header>
+                    <div class="dialog-content">
+                        <p>This will clear all contents of the puzzle and any work in progress.
+                        Are you sure you want to clear the puzzle?
+                        </p>
+                    </div>
+                    <footer>
+                        <button id="edit-confirm-no" commandfor="edit-confirm-dialog" command="request-close" class="primary">No</button>
+                        <button id="edit-confirm-yes" commandfor="edit-confirm-dialog" command="close" class="danger">Yes</button>
+                    </footer>
+                </dialog>`
+    ;
     // set some defaults
     let rows = document.getElementById('puzzle-grid').dataset.rows || 9;
     let cols = document.getElementById('puzzle-grid').dataset.cols || 9;

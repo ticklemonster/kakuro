@@ -7,17 +7,6 @@ import LoadPanel from './load-panel.js';
 import EditPanel from './edit-panel.js';
 import PlayPanel from './play-panel.js';
 import SettingsDialog from './settings-dialog.js';
-// import clueTips from './cluetips.js';
-
-// import game utils
-import { getCombinations } from './kakuro-utils.js';
-import SolveSingle from './solve-single.js';
-import ReduceValidCombos from './reduce-validcombos.js';
-
-
-const Solve_Steps = [
-    SolveSingle, ReduceValidCombos,
-];
 
 let state = {
     mode: 'play',
@@ -25,22 +14,21 @@ let state = {
     pendingStep: ''
 };
 
-
-
 function applyPendingStep() {
-    if (pendingStep !== null) {
-        console.log('Applying pending ' + pendingStep.type + ' step...');
-        puzzle.applyStep(pendingStep);
-        view.removeAllHighlights();
-        pendingStep = null;
+    if (state.pendingStep !== null) {
+        console.log('Applying pending ' + state.pendingStep.type + ' step...');
+        //puzzle.applyStep(state.pendingStep);
+        state.pendingStep = null;
     }
 }
 
 function nextStep() {
-    if (!puzzle || !view) return;
+    if (!state.mode == 'play') return;
 
     applyPendingStep();
+    console.warn('nextStep not implemented');
 
+    /*
     if (puzzle.getUnfinishedCount() == 0) {
         document.querySelector('#stepDescription').value = 'Finished!';
         return;
@@ -80,9 +68,7 @@ function nextStep() {
             document.querySelector('#stepDescription').value = 'No more ideas. Sorry';
         }
     }
-
-    //console.debug (puzzle.getUnfinishedCount() + ' cells remaining');
-    document.querySelector('input#showValues').disabled = true;
+    */
 }
 
 function switchTab(target) {
@@ -118,99 +104,14 @@ function switchTabEvent(event) {
 // TODO - Rate a puzzle difficulty?
 
 
-
-// TODO - Move Clue Tips to PLAY
-
-// Clue handling (not native popover - decided to make this static location)
-// Override the content based on the popover source element (the clue button)
-function createClueTip(clueEl) {
-    const template = document.querySelector('template#clueTipTemplate');
-    const source = clueEl.closest('.clue');
-
-    if (!source || !template) {
-        return;
-    }
-    // update the popover content based on the source clue
-    
-    const hint = template.content.cloneNode(true).firstElementChild;
-    hint.id = `clue-${source.dataset.cluelength}-${source.dataset.cluevalue}`;
-
-    const titleEl = hint.querySelector('.title');
-    const strongtext = document.createElement('strong');
-    strongtext.textContent = source.dataset.cluevalue;
-    titleEl.replaceChildren(
-        strongtext,
-        document.createTextNode(' in ' + source.dataset.cluelength)
-    );
-
-    const bodyEl = hint.querySelector('.body');
-    bodyEl.replaceChildren();
-    for (let combo of getCombinations(source.dataset.cluelength, source.dataset.cluevalue)) {
-        const comboEl = document.createElement('div');
-        comboEl.appendChild(document.createTextNode(combo));
-        bodyEl.appendChild(comboEl);
-    }
-
-    console.debug('createClueTip - created ', hint);
-
-    return  document.getElementById('clue-tips-container').appendChild(hint);
-}
-
-function toggleClueTipFor(clueEl) {
-    // get the source element info
-    const node = clueEl.closest('.clue');
-    if (!node) {
-        console.debug('Wrong type of element provided for toggleClueTipFor', clueEl);
-        return;
-    }
-
-    const len = node.dataset.cluelength;
-    const val = node.dataset.cluevalue;
-    if (!len || !val) {
-        console.debug('No clue information provided for clue in toggleClueTipFor', node);
-        return;
-    }
-    
-    const container = document.getElementById('clue-tips-container');
-    if (!container) {
-        console.debug('Could not find insertion point for new clues.');
-        return;
-    }
-
-    // try to find an existing clue if there is one...
-    const clueid = `clue-${len}-${val}`;
-    let cluetip = undefined;
-    for (let tip of container.children) {
-        if (tip.id === clueid) {
-            cluetip = tip;
-            break;
-        }
-    }
-
-    if (!cluetip) {
-        cluetip = createClueTip(node);
-    } else {
-        if (cluetip.hasAttribute('aria-hidden')) {
-            cluetip.removeAttribute('aria-hidden');
-        } else {
-            cluetip.setAttribute('aria-hidden', '');
-        }
-
-    }
-
-    // TODO: fade out invalid combinations
-    
-    
-}
-
 // handler for all clicks on puzzle grid
 function handlePuzzleClick(event) {
     
     if (state.mode === 'play') {
         const clue = event.target.closest('.clue');
         if (clue) {
-            // console.debug('Main: click on clue', clue);
-            toggleClueTipFor(event.srcElement);
+            console.debug('Main: click on clue', clue, PlayPanel);
+            PlayPanel.toggleClueTipFor(event.srcElement);
         } else {
             const puzzlespace = event.target.closest('.puzzleSpace');
             if (puzzlespace) {
@@ -258,7 +159,8 @@ function handleKeyEvents(event) {
         // first ... look for a clue tip
         const firstOpenTip = document.querySelector('.clueTip:not([aria-hidden])');
         if (firstOpenTip) {
-            firstOpenTip.setAttribute('aria-hidden', '');
+            // firstOpenTip.setAttribute('aria-hidden', '');
+            firstOpenTip.remove();
             return;
         }
         // then try to unselect the current cell
@@ -348,18 +250,19 @@ function setSelection(cell) {
     const puzzleEl = document.querySelector('.puzzle-grid');
 
     // load the tab panel functions
-    LoadPanel.init();
-    EditPanel.init();
-    PlayPanel.init();
+    LoadPanel.init(document.getElementById('panel-load'));
+    EditPanel.init(document.getElementById('panel-edit'));
+    PlayPanel.init(document.getElementById('panel-play'));
     SettingsDialog.init();
 
     // load the puzzle from session storage if available,
     const savedstate = window.sessionStorage.getItem('@kakuro/puzzle');
     if (savedstate) {
+        console.info('Loading from saved session');
         // consider this as a manually entered puzzle?
-        document.getElementById('puzzleInput').value = savedstate;
+        document.getElementById('puzzleInput').value = savedstate.replaceAll('\\n', '\n');
         document.querySelector('button#loadPuzzleBtn').click();
-        document.getElementById('puzzleInput').value = '';
+        // document.getElementById('puzzleInput').value = '';
     }    
 
     // connect the tab buttons
